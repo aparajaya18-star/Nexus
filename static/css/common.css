@@ -1,36 +1,98 @@
 /* Color Scheme */
+
 :root{
-    --bg:#0B1120;
+    --bg:#D9D8EA;
+    --bg-grid:rgba(103,96,145,.08);
 
-    --card:#16213E;
-    --card-hover:#1D3557;
+    --card:#F5F2FA;
+    --card-hover:#FAF8FD;
 
-    --surface:#23395D;
-    --surface-hover:#2E4F74;
+    --surface:#E8E4F2;
+    --surface-hover:#DED9EC;
 
-    --accent:#5FA8FF;
-    --accent-light:#BFD8FF;
+    --accent:#9CBFE0;
+    --accent-blue:#A9CBE8;
+    --accent-pink:#DDAFC8;
+    --accent-lavender:#B8A7D9;
 
-    --text:#EAF4FF;
-    --text-secondary:#8FAFD6;
+    --heading:#594B78;
+    --text:#363149;
+    --text-secondary:#746D86;
+    --text-muted:#9690A5;
 
-    --border:#2E4F74;
+    --border:#C4BDD7;
+    --border-bright:#A99DC5;
+    --border-blue:#A9C7E1;
+    --border-purple:#B6A6D5;
+    --border-pink:#D8B0C8;
 
-    --shadow:0 8px 24px rgba(0,0,0,.35);
+    --paper-white:#FBFAFE;
+    --paper-lavender:#ECE8F5;
+
+    --glow-blue:rgba(169,203,232,.30);
+    --glow-purple:rgba(184,167,217,.25);
+
+    --accent-light:#C9DDF0;
+    --accent-purple:#A99BD2;
+    --purple-light:#B8A7D9;
+
+    --overlay:rgba(54,49,73,.48);
+    --paper-highlight:rgba(255,255,255,.45);
+
+    --shadow:
+        4px 5px 0 rgba(91,78,126,.16),
+        0 12px 28px rgba(55,48,79,.14);
+
+    --shadow-hover:
+        5px 6px 0 rgba(91,78,126,.20),
+        0 16px 32px rgba(55,48,79,.18);
 }
 
 /* General */
+
 *{
     margin:0;
     padding:0;
     box-sizing:border-box;
+
     font-family:Arial, Helvetica, sans-serif;
 }
 
 body{
-    background:var(--bg);
+    background:
+        linear-gradient(
+            var(--bg-grid) 1px,
+            transparent 1px
+        ),
+        linear-gradient(
+            90deg,
+            var(--bg-grid) 1px,
+            transparent 1px
+        ),
+        radial-gradient(
+            circle at 15% 10%,
+            rgba(184,167,217,.25),
+            transparent 32%
+        ),
+        radial-gradient(
+            circle at 85% 75%,
+            rgba(169,203,232,.22),
+            transparent 32%
+        ),
+        var(--bg);
+
+    background-size:
+        28px 28px,
+        28px 28px,
+        auto,
+        auto,
+        auto;
+
+    background-attachment:fixed;
+
     color:var(--text);
     min-height:100vh;
+
     display:flex;
     flex-direction:column;
     align-items:center;
@@ -39,10 +101,11 @@ body{
 h1{
     margin:30px 0;
     font-size:2.5rem;
-    color:var(--text);
+    color:var(--heading);
 }
 
 /* Header */
+
 .page-header{
     text-align:center;
     margin-top:30px;
@@ -57,36 +120,57 @@ h1{
     font-weight:400;
 }
 
+
 /* Navbar */
+
 .navbar-container{
     position:fixed;
+
     top:20px;
     left:20px;
+
     z-index:1000;
 }
 
 .navbar{
-    width:48px;
-    height:48px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:4px;
 
-    border:none;
-    border-radius:14px;
+    width:38px;
+    height:38px;
 
-    background:var(--card);
-    color:var(--text);
+    padding:0;
 
-    font-size:1.4rem;
+    border:1px solid var(--border-purple);
+    border-radius:8px;
+
+    background:var(--paper-white);
     cursor:pointer;
+}
 
-    border:1px solid var(--border);
-    box-shadow:0 8px 24px var(--shadow);
+.navbar span{
+    display:block;
 
-    transition:.2s;
+    width:16px;
+    height:2.5px;
+
+    background:var(--heading);
+    border-radius:2px;
+
+    transition:
+        transform .2s ease,
+        opacity .2s ease;
 }
 
 .navbar:hover{
-    background:var(--surface);
-    transform:translateY(-2px);
+    background:var(--accent-lavender);
+}
+
+.navbar:hover span{
+    background:var(--text);
 }
 
 .navbar:active{
@@ -108,10 +192,14 @@ h1{
 
     padding:8px;
 
-    box-shadow:0 14px 30px var(--shadow);
+    box-shadow:var(--shadow);
+
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
 
     opacity:0;
     visibility:hidden;
+
     transform:translateY(-8px);
 
     transition:.2s;
@@ -141,10 +229,14 @@ h1{
     color:var(--text);
 }
 
+
 /* Footer */
+
 footer{
     margin-top:25px;
     margin-bottom:15px;
+
     color:var(--text-secondary);
+
     font-size:.9rem;
 }

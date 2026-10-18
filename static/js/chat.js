@@ -58,9 +58,9 @@ function getHTML(item, list_type)
                         data-id="${item.id}"
                         ${item.completed ? "checked" : ""}>
                     <div>
-                        <strong>${item.title}</strong><br>
-                        📅 ${item.date ?? "-"}<br>
-                        ${item.time ? `<br>🕒 ${item.time}` : ""}
+                        <strong>${item.title}</strong>
+                        <div class="task-meta">${item.date ?? "-"}</div>
+                        ${item.time ? `<div class="task-meta">${item.time}</div>` : ""}
                     </div>
                 </label>
             `;
@@ -73,7 +73,7 @@ function getHTML(item, list_type)
                         data-id="${item.id}"
                         ${item.completed ? "checked" : ""}>
                     <div>
-                        <strong>🎯 ${item.title}</strong>
+                        <strong>${item.title}</strong>
                         ${item.details ? `<br>${item.details}` : ""}
                     </div>
                 </label>
@@ -87,7 +87,7 @@ function getHTML(item, list_type)
                         data-id="${item.id}"
                         ${item.completed ? "checked" : ""}>
                     <div>
-                        <strong>🛑 ${item.title}</strong>
+                        <strong>${item.title}</strong>
                         ${item.details ? `<br>${item.details}` : ""}
                         ${item.date ? `<br>${item.date}` : ""}
                         ${item.time ? `<br>${item.time}` : ""}
@@ -120,7 +120,7 @@ function renderPlaceholder(list, listName) {
         "todo": "No tasks today.",
         "event": "No upcoming events.",
         "goal": "No goals.",
-        "overdue": "Nothing overdue 🎉"
+        "overdue": "Nothing overdue"
     }
     const li = document.createElement("li");
     li.classList.add("placeholder");

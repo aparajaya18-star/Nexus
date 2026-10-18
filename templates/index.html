@@ -7,7 +7,16 @@
     </head>
     <body>
         <div class="navbar-container">
-            <button type="button" class="navbar">☰</button>
+            <button
+                type="button"
+                class="navbar"
+                aria-label="Open navigation menu"
+                aria-expanded="false"
+            >
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
             <nav class="navbar-options">
                 <a href="/">Home</a>
                 <a href="/history">History</a>
@@ -24,7 +33,7 @@
             <section class="dashboard-card chat-bot">
             
                 <div class="chat-header">
-                    <h2>⁺₊✧ Nexus</h2>
+                    <h2>Nexus</h2>
                 </div>
                 <ul class="chatbox">
                     <li class="chat-incoming chat">
@@ -32,8 +41,12 @@
                     </li>
                 </ul>
                 <div class="chat-input">
-                    <textarea rows="0" cols="17" placeholder="Enter a message"></textarea>
-                    <button id="send-btn">></button>
+                    <textarea
+                        rows="1"
+                        placeholder="Enter a message"
+                        aria-label="Message"
+                    ></textarea>
+                    <button id="send-btn">➤</button>
                 </div>
 
             </section>

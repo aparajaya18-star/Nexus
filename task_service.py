@@ -1,5 +1,5 @@
 # Handle all tasks
-import re
+from datetime import datetime, timedelta
 from database import sqlite_connection
 from utils import format_date, format_time
 
@@ -77,3 +77,57 @@ def get_overdue():
     
     overdue_events.extend(overdue_todos)
     return overdue_events
+
+def get_dashboard_summary():
+
+    now = datetime.now()
+    today = now.date()
+    tomorrow = today + timedelta(days=1)
+
+    # All incomplete Todo tasks
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM TASKS
+        WHERE intent = "Todo"
+        AND completed = 0
+    """)
+
+    today_tasks = cursor.fetchone()[0]
+
+    # Events happening today or tomorrow
+    cursor.execute("""
+        SELECT id, intent, title, due_datetime, details, category, priority, completed
+        FROM TASKS
+        WHERE intent = "Event"
+        AND completed = 0
+        AND due_datetime IS NOT NULL
+    """)
+
+    upcoming_events = []
+
+    for row in cursor.fetchall():
+        event_date = datetime.fromisoformat(row[3]).date()
+
+        if event_date == today or event_date == tomorrow:
+            upcoming_events.append(serialize_task(row))
+
+    # Overdue count
+    overdue = get_overdue()
+
+    # Tasks, events and goals completed today
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM TASKS
+        WHERE completed = 1
+        AND completed_at >= datetime('now', 'start of day')
+        AND completed_at < datetime('now', 'start of day', '+1 day')
+    """)
+
+    completed_count = cursor.fetchone()[0]
+
+    return {
+        "today_tasks": today_tasks,
+        "overdue_tasks": len(overdue),
+        "completed_tasks": completed_count,
+        "events": upcoming_events
+    }

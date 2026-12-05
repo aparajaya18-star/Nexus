@@ -45,19 +45,22 @@ setInterval(updateClock, 1000);
 
 const timerCircle = document.querySelector(".pomodoro");
 
-const pomodoro = document.getElementById("pomodoro-timer")
-const short = document.getElementById("short-timer")
-const long = document.getElementById("long-timer")
-const timers = document.querySelectorAll(".timer-display")
-// Buttons
-const session = document.getElementById("pomodoro-session")
-const shortBreak = document.getElementById("short-break")
-const longBreak = document.getElementById("long-break")
-// Controls
-const startBtn = document.getElementById("start-button")
-const pauseBtn = document.getElementById("pause-button")
-const resetBtn = document.getElementById("reset-button")
-// Completion Modal
+const pomodoro = document.getElementById("pomodoro-timer");
+const short = document.getElementById("short-timer");
+const long = document.getElementById("long-timer");
+
+const timers = document.querySelectorAll(".timer-display");
+
+// Timer mode buttons
+const session = document.getElementById("pomodoro-session");
+const shortBreak = document.getElementById("short-break");
+const longBreak = document.getElementById("long-break");
+
+// Timer controls
+const playPauseBtn = document.getElementById("play-pause-button");
+const resetBtn = document.getElementById("reset-button");
+
+// Completion modal
 const completionModal = document.getElementById("timer-complete");
 const closeComplete = document.getElementById("close-complete");
 
@@ -69,6 +72,7 @@ let remainingTime = Number(currentTimer.dataset.duration) * 60;
 let isRunning = false;
 
 // Timer Display
+
 function updateProgress() {
     const progress = (remainingTime / totalTime) * 100;
 
@@ -81,17 +85,40 @@ function updateProgress() {
 function updateTimerDisplay() {
     const minutes = Math.floor(remainingTime / 60);
     const seconds = remainingTime % 60;
-    const formattedTime = `${minutes}:${seconds.toString().padStart(2, "0")}`;
+
+    const formattedTime =
+        `${minutes}:${seconds.toString().padStart(2, "0")}`;
+
     const timeText = currentTimer.querySelector(".time");
     timeText.textContent = formattedTime;
+
     updateProgress();
 }
 
+// Play/Pause Button
+
+function updatePlayPauseButton() {
+    if (isRunning) {
+        playPauseBtn.textContent = "Ⅱ";
+        playPauseBtn.setAttribute("aria-label", "Pause timer");
+    } else {
+        playPauseBtn.textContent = "▶";
+        playPauseBtn.setAttribute("aria-label", "Start timer");
+    }
+}
+
 // Timer Selection
-function hideAll()  {
-    timers.forEach((timer) => (
-        timer.style.display = "none"
-    ))
+
+function hideAll() {
+    timers.forEach((timer) => {
+        timer.style.display = "none";
+    });
+}
+
+function updateActiveButton(timer) {
+    session.classList.toggle("active", timer === pomodoro);
+    shortBreak.classList.toggle("active", timer === short);
+    longBreak.classList.toggle("active", timer === long);
 }
 
 function selectTimer(timer) {
@@ -100,57 +127,49 @@ function selectTimer(timer) {
     isRunning = false;
 
     hideAll();
+
     timer.style.display = "block";
     currentTimer = timer;
 
     totalTime = Number(currentTimer.dataset.duration) * 60;
-    remainingTime = Number(currentTimer.dataset.duration) * 60;
+    remainingTime = totalTime;
 
     updateTimerDisplay();
-    updateProgress();
+    updateActiveButton(timer);
+    updatePlayPauseButton();
 }
 
 // Default Timer
+
 selectTimer(pomodoro);
 
-// Timer Buttons
+// Timer Mode Buttons
 
 session.addEventListener("click", () => {
-    selectTimer(pomodoro)
-
-    session.classList.add("active")
-    shortBreak.classList.remove("active")
-    longBreak.classList.remove("active")
+    selectTimer(pomodoro);
 });
 
 shortBreak.addEventListener("click", () => {
-    selectTimer(short)
-
-    session.classList.remove("active")
-    shortBreak.classList.add("active")
-    longBreak.classList.remove("active")
+    selectTimer(short);
 });
 
 longBreak.addEventListener("click", () => {
-    selectTimer(long)
-
-    session.classList.remove("active")
-    shortBreak.classList.remove("active")
-    longBreak.classList.add("active")
+    selectTimer(long);
 });
 
-// Start the timer on click
-function startTimer(timerDisplay) {
+// Start Timer
 
-    if(isRunning) {
+function startTimer() {
+    if (isRunning) {
         return;
     }
 
-    if(remainingTime <= 0) {
-        remainingTime = Number(timerDisplay.dataset.duration) * 60;
+    if (remainingTime <= 0) {
+        remainingTime = totalTime;
     }
 
     isRunning = true;
+    updatePlayPauseButton();
 
     myInterval = setInterval(() => {
         remainingTime--;
@@ -158,13 +177,14 @@ function startTimer(timerDisplay) {
         updateTimerDisplay();
 
         if (remainingTime <= 0) {
-
             clearInterval(myInterval);
             myInterval = null;
-            isRunning = false;
 
+            isRunning = false;
             remainingTime = 0;
+
             updateTimerDisplay();
+            updatePlayPauseButton();
 
             completionModal.classList.add("open");
 
@@ -177,37 +197,52 @@ function startTimer(timerDisplay) {
     }, 1000);
 }
 
-// Pause
-function pauseTimer() {
+// Pause Timer
 
+function pauseTimer() {
     if (!isRunning) {
         return;
     }
 
     clearInterval(myInterval);
     myInterval = null;
+
     isRunning = false;
+    updatePlayPauseButton();
 }
 
-// Reset
-function resetTimer() {
+// Play/Pause
 
+function toggleTimer() {
+    if (isRunning) {
+        pauseTimer();
+    } else {
+        startTimer();
+    }
+}
+
+// Reset Timer
+
+function resetTimer() {
     clearInterval(myInterval);
     myInterval = null;
+
     isRunning = false;
 
-    remainingTime =
-        Number(currentTimer.dataset.duration) * 60;
+    totalTime = Number(currentTimer.dataset.duration) * 60;
+    remainingTime = totalTime;
 
     updateTimerDisplay();
+    updatePlayPauseButton();
 }
 
 // Controls
-startBtn.addEventListener("click", () => {
-    startTimer(currentTimer);
-});
-pauseBtn.addEventListener("click", pauseTimer);
+
+playPauseBtn.addEventListener("click", toggleTimer);
+
 resetBtn.addEventListener("click", resetTimer);
+
+// Completion Modal
 
 closeComplete.addEventListener("click", () => {
     completionModal.classList.remove("open");

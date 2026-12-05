@@ -5,7 +5,7 @@ from flask import Flask, request, render_template, jsonify
 # Import functions from different files
 from config import configure
 from database import setup_db
-from task_service import get_todos, get_events, get_goals, get_overdue
+from task_service import get_todos, get_events, get_goals, get_overdue, get_dashboard_summary
 from history_service import load_history, save_history
 from calendar_service import get_calendar_events
 from chat import get_chat_response
@@ -63,20 +63,36 @@ def handle_task():
         "todos": get_todos(),
         "events": get_events(),
         "goals": get_goals(),
-        "overdue": get_overdue()
+        "overdue": get_overdue(),
+        "summary": get_dashboard_summary()
     }
     )
     
-@app.route("/update_task", methods=["POST"] )
+@app.route("/update_task", methods=["POST"])
 def update_task():
-    # Update Tasks
     data = request.get_json()
     print(data)
 
-    cursor.execute(
-        "UPDATE TASKS SET completed=? WHERE id=?",
-        (data["completed"], data["id"])
-    )
+    if data["completed"]:
+        cursor.execute(
+            """
+            UPDATE TASKS
+            SET completed = 1,
+                completed_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (data["id"],)
+        )
+    else:
+        cursor.execute(
+            """
+            UPDATE TASKS
+            SET completed = 0,
+                completed_at = NULL
+            WHERE id = ?
+            """,
+            (data["id"],)
+        )
 
     sqlite_connection.commit()
 

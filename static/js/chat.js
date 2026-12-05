@@ -26,6 +26,7 @@ async function refreshDashboard(){
     renderList("event",data.events);
     renderList("goal",data.goals);
     renderList("overdue",data.overdue);
+    updateProfile(data.summary);
 }
 
 function clearLists() {
@@ -236,3 +237,62 @@ chatInput.addEventListener("keydown", (e) => {
         handleChat();
     }
 });
+
+function updateProfile(summary) {
+    const eventContainer = document.getElementById("profile-event");
+    const overdue = document.getElementById("profile-overdue");
+    const today = document.getElementById("profile-today");
+    const footer = document.getElementById("profile-footer");
+
+    overdue.textContent = summary.overdue_tasks;
+    today.textContent = summary.today_tasks;
+
+    eventContainer.innerHTML = "";
+
+    if (summary.events.length > 0) {
+        const event = summary.events[0];
+        const remaining = summary.events.length - 1;
+
+        eventContainer.innerHTML = `
+            <div class="profile-event-label">${event.date}</div>
+            <strong>${event.title}</strong>
+            ${event.time ? `<span>${event.time}</span>` : ""}
+            ${remaining > 0 ? `<span class="profile-event-more">+${remaining} more</span>` : ""}
+        `;
+    } else {
+        eventContainer.innerHTML = `
+            <div class="profile-event-empty">
+                No events today or tomorrow.
+            </div>
+        `;
+    }
+
+    const completed = summary.completed_tasks;
+
+    const messages = completed === 0
+        ? [
+            "A fresh page. Let's make something happen.",
+            "Nothing checked off yet. Plenty of room.",
+            "Your list is waiting patiently."
+        ]
+        : completed === 1
+            ? [
+                "One thing down. Nice start.",
+                "First one done. Keep going.",
+                "A little progress is still progress."
+            ]
+            : completed < 5
+                ? [
+                    `${completed} things done today. Not bad.`,
+                    `${completed} checked off already. Nice work.`,
+                    `You've cleared ${completed} things today.`
+                ]
+                : [
+                    `${completed} things done today. You're on a roll.`,
+                    `${completed} checked off. Look at you go.`,
+                    `${completed} things finished today. Very productive.`
+                ];
+
+    footer.textContent =
+        messages[Math.floor(Math.random() * messages.length)];
+}

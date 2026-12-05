@@ -98,35 +98,33 @@
 }
 
 /* Profile */
-.profile{
-    background:var(--paper-white);
-    border:1px solid var(--border-purple);
-
-    box-shadow:
-        3px 4px 0 var(--paper-lavender),
-        5px 6px 14px rgba(91,78,126,.12);
-
-    transform:rotate(.4deg);
-}
+/* Profile */
 
 .profile{
     background:var(--paper-white);
+
     border:2px solid var(--border-purple);
 
+    padding:22px;
+
     box-shadow:
         3px 4px 0 var(--paper-lavender),
         5px 6px 14px rgba(91,78,126,.12);
 
     transform:rotate(.4deg);
+
+    justify-content:space-between;
 }
 
 .profile::before{
     inset:7px;
 
     background:none;
+
     border:1px dashed var(--border-purple);
 
     opacity:.75;
+
     z-index:0;
 }
 
@@ -134,8 +132,9 @@
     content:"";
 
     position:absolute;
-    top:4px;
-    left:5px;
+
+    top:5px;
+    left:6px;
 
     width:15px;
     height:15px;
@@ -143,19 +142,143 @@
     border-radius:50%;
 
     background:var(--accent-purple);
-    opacity: 1;
 
     box-shadow:
         1px 2px 2px rgba(91,78,126,.75);
+
+    z-index:2;
 }
 
-.profile h2,
-.profile span{
+.profile-header,
+.profile-event,
+.profile-stats,
+.profile-footer{
     position:relative;
-    margin-top: auto;
-    margin-bottom: auto;
-    text-align: center;
     z-index:1;
+}
+
+.profile-header{
+    padding-left:6px;
+}
+
+.profile-header h2{
+    margin:0;
+    color:var(--heading);
+    font-size:1.1rem;
+}
+
+/* Upcoming event */
+
+.profile-event{
+    margin:14px 6px;
+
+    padding:14px;
+
+    background:var(--paper-lavender);
+
+    border:1px solid var(--border-purple);
+    border-radius:9px;
+
+    display:flex;
+    flex-direction:column;
+
+    gap:3px;
+
+    box-shadow:
+        2px 3px 0 rgba(91,78,126,.08);
+}
+
+.profile-event-label{
+    color:var(--accent-purple);
+
+    font-size:.7rem;
+    font-weight:700;
+
+    text-transform:uppercase;
+    letter-spacing:.08em;
+}
+
+.profile-event strong{
+    color:var(--text);
+
+    font-size:.95rem;
+    line-height:1.3;
+}
+
+.profile-event span{
+    color:var(--text-secondary);
+
+    font-size:.78rem;
+}
+
+.profile-event-empty{
+    color:var(--text-secondary);
+
+    font-size:.8rem;
+    line-height:1.4;
+
+    font-style:italic;
+}
+
+/* Stats */
+
+.profile-stats{
+    display:grid;
+
+    grid-template-columns:1fr 1fr;
+
+    gap:10px;
+
+    margin:0 6px;
+}
+
+.profile-stat{
+    display:flex;
+    flex-direction:column;
+
+    align-items:center;
+    justify-content:center;
+
+    padding:10px 6px;
+
+    background:var(--surface);
+
+    border:1px solid var(--border);
+
+    border-radius:8px;
+}
+
+.profile-stat strong{
+    color:var(--heading);
+
+    font-size:1.35rem;
+    line-height:1.1;
+}
+
+.profile-stat span{
+    margin-top:4px;
+
+    color:var(--text-secondary);
+
+    font-size:.7rem;
+    text-align:center;
+}
+
+/* Personality footer */
+
+.profile-footer{
+    margin:14px 6px 0;
+
+    padding-top:10px;
+
+    border-top:1px dashed var(--border);
+
+    color:var(--text-secondary);
+
+    font-size:.75rem;
+    line-height:1.4;
+
+    text-align:center;
 }
 
 /* Tasks */
@@ -888,33 +1011,40 @@
 .buttons-container{
     display:flex;
     justify-content:center;
+    align-items:center;
 
-    gap:3px;
+    gap:4px;
     padding:4px;
 
     background:var(--surface);
 
     border:1px solid var(--border);
-    border-radius:11px;
+    border-radius:12px;
 
     box-shadow:
-        inset 0 1px 0 rgba(255,255,255,.025);
+        inset 0 1px 0 rgba(255,255,255,.45),
+        2px 3px 0 rgba(91,78,126,.08);
 }
 
 .buttons-container button{
-    border:none;
+    border:1px solid transparent;
     border-radius:8px;
 
-    padding:7px 11px;
+    padding:7px 10px;
 
     background:transparent;
-    color:var(--text-secondary);
+    color:var(--text-muted);
 
-    font-size:.75rem;
+    font-size:.72rem;
     font-weight:600;
 
     cursor:pointer;
-    transition:.2s;
+
+    transition:
+        background .2s ease,
+        color .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
 }
 
 .buttons-container button:hover{
@@ -922,11 +1052,38 @@
     background:var(--card-hover);
 }
 
+/* Pomodoro is the main timer mode */
+#pomodoro-session{
+    color:var(--heading);
+    padding-left:13px;
+    padding-right:13px;
+}
+
 .buttons-container button.active{
-    background:var(--accent-lavender);
+    background:var(--paper-white);
+    border-color:var(--border-purple);
     color:var(--heading);
 
-    box-shadow:none;
+    box-shadow:
+        2px 2px 0 rgba(91,78,126,.10);
+
+    transform:translateY(-1px);
+}
+
+#pomodoro-session.active{
+    background:var(--accent-lavender);
+    border-color:var(--border-purple);
+
+    box-shadow:
+        2px 3px 0 rgba(91,78,126,.14);
+}
+
+#short-break.active,
+#long-break.active{
+    background:var(--accent-pink);
+    border-color:var(--border-pink);
+
+    color:var(--heading);
 }
 
 .controls{
@@ -948,15 +1105,21 @@
     background:var(--surface);
     color:var(--text);
 
-    font-size:1rem;
+    font-size:.95rem;
 
     cursor:pointer;
-    transition:.2s;
+
+    transition:
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s ease,
+        box-shadow .2s ease;
 }
 
 .controls button:hover{
     background:var(--surface-hover);
     border-color:var(--border-purple);
+
     transform:translateY(-2px);
 }
 
@@ -964,7 +1127,7 @@
     transform:scale(.94);
 }
 
-#start-button{
+#play-pause-button{
     width:50px;
     height:50px;
 
@@ -973,14 +1136,18 @@
 
     color:var(--heading);
 
-    font-size:1.1rem;
+    font-size:1.05rem;
 
-    box-shadow:none;
+    box-shadow:
+        2px 3px 0 rgba(91,78,126,.14);
 }
 
-#start-button:hover{
+#play-pause-button:hover{
     background:var(--accent-pink);
-    box-shadow:none;
+    border-color:var(--border-pink);
+
+    box-shadow:
+        3px 4px 0 rgba(91,78,126,.14);
 }
 
 .hidden{
@@ -988,7 +1155,6 @@
 }
 
 .timer-display{
-    font-size:3rem;
     margin-top:20px;
     font-weight:bold;
 }

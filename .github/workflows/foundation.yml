@@ -31,8 +31,7 @@ jobs:
           GEMINI_API_KEY: test
         run: |
           export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(32))')"
-          flask --app app init-db
-          gunicorn app:app --workers 2 --bind 127.0.0.1:8000 &
+          PORT=8000 bash start.sh &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 10 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8000/health

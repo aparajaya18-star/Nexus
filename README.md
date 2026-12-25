@@ -190,26 +190,28 @@ and its calendar entry. History preserves the conversation and the task details 
 each change, most recent first. Older records retain their original messages, but
 previous versions of titles and dates cannot be reconstructed.
 
-## First deployment on Render
+## Free preview with Render and Neon
 
-1. After testing, include the new files (especially `quotas.py`, `auth.py`, templates,
-   static assets and `render.yaml`) in your Git commit. Keep local secrets and data out
-   of Git. Push the branch you intend to deploy and check CI.
-2. In Render choose **New → Blueprint** and select the repository and branch. Review
-   [render.yaml](render.yaml) and the quoted costs before applying. The defaults use a
-   paid web service and a paid private PostgreSQL 16 instance in Singapore, with
-   Asia/Kolkata as the shared application time zone.
-3. Supply a dedicated GEMINI_API_KEY in the initial Blueprint prompt. Render generates
-   SECRET_KEY, sets DATABASE_URL to the database's internal connection string and runs
-   `flask --app app init-db` before launching Gunicorn. Keep the same signing key across
-   workers and restarts. Production starts with an empty database.
-4. Check /health, guest mode, registration, account separation, a real Gemini request,
-   and persistence after restarting. Verify the database backup and restore settings.
-   Check the proxy hop setting by testing from two different networks. Auto-deploy is
-   disabled. Manually deploy new commits when ready.
+1. Create a [Neon Free](https://neon.com/pricing) PostgreSQL project near Singapore.
+   Open **Connect** and copy the direct connection string, including its TLS options.
+   Keep it private. Use the direct endpoint because Nexus configures PostgreSQL session
+   options. The local SQLite database stays local.
+2. In Render choose **New → Blueprint** and select this repository and branch. Confirm
+   [render.yaml](render.yaml) shows just one **Free** web service and no Render database.
+   Discard any unsubmitted Blueprint preview that still shows paid resources.
+3. Provide DATABASE_URL (the Neon connection string) and GEMINI_API_KEY (from a
+   Gemini Free Tier project) when prompted. Render generates SECRET_KEY. Never put
+   credentials in Git. The default shared timezone is Asia/Kolkata.
+4. The service runs `bash start.sh`, which initializes missing tables on each start
+   before launching Gunicorn. Auto-deploy is off. Deploy new commits manually.
+5. Verify /health, sign-up, guest mode and persistence across restarts. Check the
+   trusted proxy hop setting from two networks. Make periodic database exports.
 
-See [Render Blueprint reference](https://render.com/docs/blueprint-spec).
-The application is open for registration. Restrict access upstream if this is a private beta.
+[Render Free](https://render.com/docs/free) sleeps after 15 minutes of inactivity.
+The first request after idle time can be slow. Its local disk is temporary. Render's
+own free PostgreSQL expires after 30 days, so this Blueprint uses external PostgreSQL.
+Check free allowances for Render, Neon and Gemini. Use free-only projects without
+billing enabled if you want to avoid overage charges. Registration is open by default.
 
 ### Gemini usage controls
 

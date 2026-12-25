@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Nexus • History</title>
     <link rel="stylesheet"
       href="{{ url_for('static', filename='css/common.css') }}">
@@ -26,7 +27,8 @@
             <a href="/analytics">Analytics</a>
             <a href="/budget">Budget</a>
             <a href="/settings">Settings</a>
-        </nav>
+            {% include 'account_menu.html' %}
+            </nav>
     </div>
 
     <header class="page-header">
@@ -62,33 +64,33 @@
 
     {% if history %}
 
-        {% for item in history|reverse %}
+        {% for item in history %}
 
             <div class="history-card">
 
-                <div class="history-header">
+                <div class="history-header window-bar">
                     <h2>Conversation {{ loop.revindex }}</h2>
                 </div>
 
-                <div class="message-block">
+                <div class="message-block chat-outgoing">
                     <h3>You</h3>
-                    <p>{{ item.user_input }}</p>
+                    <p class="bubble">{{ item.user_input }}</p>
                 </div>
 
                 <div class="message-block">
                     <h3>Nexus</h3>
-                    <div class="assistant-response">
+                    <div class="assistant-response bubble">
                         {{ item.response|safe }}
                     </div>
                 </div>
 
                 {% if item.tasks %}
                 <div class="task-summary">
-                    <h3>Tasks Detected</h3>
+                    <h3>Task activity</h3>
 
                     {% for task in item.tasks %}
                     <div class="task-chip {{ task.intent|lower }}">
-                        <strong>{{ task.intent }}</strong>
+                        <strong>{{ {"create":"Added", "update":"Updated", "complete":"Completed", "reopen":"Reopened", "delete":"Deleted"}[task.action] }} · {{ task.intent }}</strong>
 
                         {% if task.title %}
                         • {{ task.title }}

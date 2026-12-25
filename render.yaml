@@ -1,0 +1,48 @@
+# Render Blueprint. Both resources use paid plans. Review pricing before applying.
+databases:
+  - name: nexus-db
+    region: singapore
+    plan: 0.1c-256mb
+    postgresMajorVersion: "16"
+    databaseName: nexus
+    user: nexus
+    ipAllowList: []
+
+services:
+  - type: web
+    name: nexus
+    runtime: python
+    region: singapore
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r requirements.txt && pip check
+    preDeployCommand: flask --app app init-db
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 90
+    healthCheckPath: /health
+    envVars:
+      - key: NEXUS_ENV
+        value: production
+      - key: FLASK_SKIP_DOTENV
+        value: "1"
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: TRUSTED_PROXY_HOPS
+        value: "1"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nexus-db
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_RPM
+        value: "10"
+      - key: GEMINI_DAILY
+        value: "500"
+      - key: GEMINI_USER_DAILY
+        value: "50"
+      - key: GEMINI_NETWORK_DAILY
+        value: "150"
+      - key: GEMINI_GUEST_DAILY
+        value: "10"

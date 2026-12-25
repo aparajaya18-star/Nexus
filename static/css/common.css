@@ -240,3 +240,86 @@ footer{
 
     font-size:.9rem;
 }
+.auth-page { display:grid; grid-template-columns:minmax(0, 1fr); min-height:100svh; place-items:center; padding:20px; }
+.account-card { width:min(100%, 410px); margin:40px auto; padding:32px; border:1px solid var(--border); border-radius:22px; background:var(--card); box-shadow:var(--shadow); color:var(--text); }
+.account-card h1 { margin:20px 0 8px; color:var(--heading); font-size:26px; }
+.account-card p, .account-card small { font-size:14px; line-height:1.5; }
+.account-card a { color:var(--heading); font-weight:700; }
+
+.account-card [role=alert] { color:#922757; margin-top:12px; }
+.account-card label { display:block; font-size:14px; font-weight:bold; margin-top:18px; }
+.account-card input, .account-card button { width:100%; padding:12px; margin:6px 0; border-radius:10px; border:1px solid var(--border); font-size:16px; color:var(--text); }
+.account-card button { margin:22px 0 18px; background:var(--accent-blue); font-weight:bold; cursor:pointer; }
+.sign-out button { padding:12px 14px; color:var(--heading); background:transparent; border:0; cursor:pointer; font-size:15px; overflow-wrap:anywhere; }
+.password-field { position:relative; }
+.password-field input { padding-right:48px; }
+.password-field button { position:absolute; right:5px; top:50%; transform:translateY(-50%); margin:0; width:auto; padding:8px; font-size:14px; background:transparent; color:var(--heading); border:none; }
+
+.password-field button { display:grid; place-items:center; width:38px; height:38px; }
+.password-field button:hover { background:var(--surface); }
+.password-field button:not(.revealed) .eye-slash { display:none; }
+
+/* Shared notebook window and messages */
+.window-bar {
+    display:flex;
+    gap:10px;
+    align-items:center;
+    padding:14px 18px;
+    color:var(--heading);
+    background:var(--accent-lavender);
+    border-bottom:1px solid var(--border-purple);
+    font-size:1rem;
+    font-weight:700;
+}
+.window-bar::before {
+    content:"";
+    width:11px;
+    height:11px;
+    border-radius:50%;
+    background:var(--accent-pink);
+    box-shadow:17px 0 var(--paper-lavender),34px 0 var(--accent-blue);
+    margin-right:40px;
+}
+.window-bar > span { margin-left:auto; }
+.bubble {
+    width:fit-content;
+    min-width:0;
+    max-width:85%;
+    padding:11px 15px;
+    line-height:1.5;
+    overflow-wrap:anywhere;
+    color:var(--text);
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:13px 13px 13px 4px;
+}
+.chat-outgoing > .bubble {
+    margin-left:auto;
+    background:var(--accent-light);
+    border-color:var(--border-blue);
+    border-radius:13px 13px 4px 13px;
+    white-space:pre-wrap;
+}
+.bubble ul, .bubble ol { padding-left:1.3em; }
+.bubble pre { white-space:pre-wrap; }
+.bubble > * + * { margin-top:8px; }
+
+.auth-page .account-card {
+    margin:0;
+    padding:0;
+    overflow:hidden;
+    background:var(--paper-white);
+    border-radius:14px;
+    border-color:var(--border-bright);
+}
+.auth-body { padding:clamp(20px, 6vw, 34px); }
+.auth-body h1 { margin:0 0 24px; font-size:1.55rem; letter-spacing:-.03em; }
+.auth-body input { border-radius:8px; background:white; margin-bottom:0; }
+.auth-body input:focus { outline:3px solid var(--glow-purple); border-color:var(--heading); }
+.auth-body small { display:block; margin-top:6px; font-size:12px; color:var(--heading); }
+.auth-body .guest-notice, .auth-body [role=alert] { padding:10px; background:var(--paper-lavender); border-radius:8px; }
+.auth-submit:hover { background:var(--accent); }
+.auth-links { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; border-top:1px dashed var(--border); padding-top:16px; }
+.auth-links a, .auth-links button { color:var(--heading); text-decoration:none; font-size:14px; font-weight:600; }
+.auth-links button { background:transparent; padding:4px 0; margin:0; border:0; }
+.auth-links a:hover, .auth-links button:hover { text-decoration:underline; }

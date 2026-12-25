@@ -1,70 +1,77 @@
-# Handle all history functions
-import sqlite3
-from database import cursor, sqlite_connection
+from html import escape
+from html.parser import HTMLParser
 
-# Function to retrieve history from the database
+from flask import g
+from database import execute, connection
+from utils import format_date, format_time
+
+
+class MessageHTML(HTMLParser):
+    """Keep Markdown layout without active HTML, attributes or external content."""
+    allowed = {"p", "br", "strong", "em", "ul", "ol", "li", "pre", "code", "blockquote", "h1", "h2", "h3"}
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.allowed:
+            self.parts.append(f"<{tag}>")
+
+    def handle_endtag(self, tag):
+        if tag in self.allowed:
+            self.parts.append(f"</{tag}>")
+
+    def handle_data(self, data):
+        self.parts.append(escape(data))
+
+
+def safe_html(value):
+    parser = MessageHTML()
+    parser.feed(value)
+    parser.close()
+    return "".join(parser.parts)
+
+
 def load_history(limit=None):
-    query = """
-        SELECT id, user_input, response
-        FROM HISTORY
-        ORDER BY timestamp DESC
-    """
+    query = """SELECT id,user_input,response FROM history WHERE owner=?
+               ORDER BY timestamp DESC, id DESC"""
+    rows = execute(query + (" LIMIT ?" if limit else ""), (g.owner, limit) if limit else (g.owner,))
+    history = {i: dict(user_input=message, response=safe_html(reply), tasks=[])
+               for i, message, reply in rows.fetchall()}
+    if history and limit is None:
+        for hid, action, intent, title, due in execute("""
+                SELECT history_id, action, intent, title, due_datetime
+                FROM task_activity WHERE owner=? ORDER BY id""", (g.owner,)).fetchall():
+            if hid in history:
+                history[hid]["tasks"].append(dict(
+                    action=action, intent=intent, title=title, date=format_date(due), time=format_time(due)
+                ))
+    return list(history.values())
 
-    if limit is not None:
-        query += " LIMIT ?"
-        cursor.execute(query, (limit,))
-    else:
-        cursor.execute(query)
-
-    history = []
-
-    for history_id, user_input, response in cursor.fetchall():
-
-        cursor.execute("""
-            SELECT intent, title, due_datetime, details, category, priority
-            FROM TASKS
-            WHERE history_id = ?
-        """, (history_id,))
-
-        tasks = [
-            {
-                "intent": intent,
-                "title": title,
-                "due_datetime": due_datetime,
-                "details": details,
-                "category": category,
-                "priority": priority
-            }
-            for intent, title, due_datetime, details, category, priority
-            in cursor.fetchall()
-        ]
-
-        history.append({
-            "user_input": user_input,
-            "response": response,
-            "tasks": tasks
-        })
-
-    return history
 
 def save_history(user_input, html_output, classified_tasks):
-    cursor.execute(
-        "INSERT INTO HISTORY (user_input, response) VALUES (?, ?)",
-        (user_input, html_output)
-    )
-    history_id = cursor.lastrowid
+    history_id = execute(
+        "INSERT INTO history (owner, user_input, response) VALUES (?, ?, ?) RETURNING id",
+        (g.owner, user_input, html_output)
+    ).fetchone()[0]
     for task in classified_tasks["tasks"]:
-        cursor.execute(
-            "INSERT INTO TASKS (history_id, intent, title, due_datetime, priority, category, details) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (
-                history_id,
-                task["intent"],
-                task.get("title"),
-                task.get("due_datetime"),
-                task.get("priority"),
-                task.get("category"),
-                task.get("details")
-            )
-        )
-        task["id"] = cursor.lastrowid  # Store the task ID for later use
-    sqlite_connection.commit()
+        action = task.get("action", "create")
+        if action == "create":
+            if task["intent"] == "Chat":
+                continue
+            task["id"] = execute("""
+                INSERT INTO tasks (owner, history_id, intent, title, due_datetime, priority, category, details)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id
+            """, (g.owner, history_id, task["intent"], task.get("title"),
+                  task.get("due_datetime"), task.get("priority"), task.get("category"),
+                  task.get("details"))).fetchone()[0]
+        if action == "delete":
+            snapshot = (task["intent"], task["title"], task["due_datetime"])
+        else:
+            snapshot = execute("SELECT intent,title,due_datetime FROM tasks WHERE owner=? AND id=?",
+                               (g.owner, task["id"])).fetchone()
+        execute("""INSERT INTO task_activity (owner,history_id,task_id,action,intent,title,due_datetime)
+                   VALUES (?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                (g.owner, history_id, task["id"], action, *snapshot))
+    connection().commit()

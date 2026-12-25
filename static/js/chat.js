@@ -4,18 +4,19 @@ const sendChatBtn =
     document.querySelector(".chat-input button");
 const chatbox = document.querySelector('.chatbox')
 const url = "/chat";
-let userMessage; 
+
 
 // ----- Rendering Lists Logic -----
 
 async function refreshDashboard(){
     // Get fresh lists from database
-    const response = await fetch ("/task",{
+    const response = await apiFetch("/task",{
             method: "GET",
             headers: {
                 "Accept": "application/json"
             }
         });
+    if (!response.ok) throw new Error("Dashboard unavailable");
     const data = await response.json();
 
     // Clear old list
@@ -47,7 +48,7 @@ function getHTML(item, list_type)
                         class="task-check"
                         data-id="${item.id}"
                         ${item.completed ? "checked" : ""}>
-                <span>${item.title}</span>
+                <span>${escapeText(item.title)}</span>
             </label>
             `;
         case "event":
@@ -59,8 +60,8 @@ function getHTML(item, list_type)
                         data-id="${item.id}"
                         ${item.completed ? "checked" : ""}>
                     <div>
-                        <strong>${item.title}</strong>
-                        <div class="task-meta">${item.date ?? "-"}</div>
+                        <strong>${escapeText(item.title)}</strong>
+                        <div class="task-meta">${item.date || "Date needed"}</div>
                         ${item.time ? `<div class="task-meta">${item.time}</div>` : ""}
                     </div>
                 </label>
@@ -74,8 +75,8 @@ function getHTML(item, list_type)
                         data-id="${item.id}"
                         ${item.completed ? "checked" : ""}>
                     <div>
-                        <strong>${item.title}</strong>
-                        ${item.details ? `<br>${item.details}` : ""}
+                        <strong>${escapeText(item.title)}</strong>
+                        ${item.details ? `<br>${escapeText(item.details)}` : ""}
                     </div>
                 </label>
             `;
@@ -88,8 +89,8 @@ function getHTML(item, list_type)
                         data-id="${item.id}"
                         ${item.completed ? "checked" : ""}>
                     <div>
-                        <strong>${item.title}</strong>
-                        ${item.details ? `<br>${item.details}` : ""}
+                        <strong>${escapeText(item.title)}</strong>
+                        ${item.details ? `<br>${escapeText(item.details)}` : ""}
                         ${item.date ? `<br>${item.date}` : ""}
                         ${item.time ? `<br>${item.time}` : ""}
                     </div>
@@ -113,6 +114,25 @@ function createTaskElement(item, listType) {
     const checkbox = taskLi.querySelector(".task-check");
     checkbox.addEventListener("change", () => handleCheckboxChange(checkbox));
 
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "task-delete";
+    remove.textContent = "×";
+    remove.title = "Delete task";
+    remove.setAttribute("aria-label", "Delete " + item.title);
+    remove.addEventListener("click", async () => {
+        if (!confirm("Delete “" + item.title + "”? The conversation will stay in History.")) return;
+        remove.disabled = true;
+        try {
+            const result = await apiFetch("/task/" + item.id, {method:"DELETE"});
+            if (!result.ok) throw new Error();
+            refreshViews();
+        } catch {
+            remove.disabled = false;
+            showChatError("Couldn’t confirm deletion. Refresh to check the task.");
+        }
+    });
+    taskLi.appendChild(remove);
     return taskLi;
 }
 
@@ -146,88 +166,85 @@ function renderList(listName, items) {
 
 // Function to handle checkbox change event
 async function handleCheckboxChange(checkbox) {
-    const taskLi = checkbox.closest(".task-item");
-
-    // Send update to server
-    await fetch("/update_task", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            id: checkbox.dataset.id,
-            completed: checkbox.checked
-        })
-    });
-
-    // Refresh Dashboard according to changes
-    refreshDashboard()
-}
-
-
-// Reload dashboard on refresh
-document.addEventListener("DOMContentLoaded", (event) => {
-    refreshDashboard();
-});
-
-// ----- Chat Related Logic -----
-
-const  handleChat = async () => {
-    // Read User Message and clear it from input field
-    userMessage = chatInput.value.trim();
-    chatInput.value = "";
-    // Check if it's empty -> return
-    if (!userMessage){
+    checkbox.disabled = true;
+    try {
+        const result = await apiFetch("/update_task", {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({id: Number(checkbox.dataset.id), completed: checkbox.checked})
+        });
+        if (!result.ok) throw new Error();
+    } catch {
+        checkbox.checked = !checkbox.checked;
+        checkbox.disabled = false;
+        showChatError("Couldn’t confirm that change. Refresh to check the task.");
         return;
     }
-    // Append user message in the chat
-    chatbox.appendChild(createChatLi(userMessage, "chat-outgoing"));
-    chatbox.scrollTo(0,chatbox.scrollHeight);
-
-    // User gets a message showing "Thinking..."
-    let incomingChatLi = createChatLi("Thinking...", "chat-incoming")
-    chatbox.appendChild(incomingChatLi);
-    chatbox.scrollTo(0,chatbox.scrollHeight);
-
-    // Send message to flask and get response
-    try{
-        const res = await fetch(url,{
-            method: 'POST',
-            mode: 'cors',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                "message": [
-                    {
-                        role: "user",
-                        content: userMessage
-                    }
-                ]
-            }
-            )
-        });
-        // Replace "Thinking..." with the ai response
-        const data = await res.json()
-        incomingChatLi.querySelector("p").innerHTML = data.response;
-
-        // Update lists Appropriately
-        refreshDashboard();
-    }
-    catch(error){
-        incomingChatLi.querySelector("p").textContent =
-        "Sorry, something went wrong.";;
-    }
-
+    refreshViews();
 }
 
-const createChatLi = (message, className) => {
-    const chatLi = document.createElement("li");
-    chatLi.classList.add("chat", className);
-    let chatContent = 
-        className === "chat-outgoing" ? `<p>${message}</p>` : `<p>${message}</p>`;
-    chatLi.innerHTML = chatContent;
-    return chatLi;
+function showChatError(message) {
+    chatbox.appendChild(createChatLi(message, "chat-incoming"));
+    chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+function refreshViews() {
+    Promise.all([refreshDashboard(), renderCalendar()]).catch(() =>
+        showChatError("Couldn’t refresh the lists. Reload to see your latest changes."));
+}
+
+document.addEventListener("DOMContentLoaded", refreshViews);
+
+const guestLeft = document.getElementById("guest-left");
+function showAllowance(count) {
+    if (!guestLeft || count == null) return;
+    guestLeft.dataset.count = count;
+    guestLeft.textContent = count ? count + " guest " + (count === 1 ? "reply" : "replies") + " left" : "Guest limit reached";
+    document.getElementById("guest-login").textContent = count ? "Sign in" : "Sign in to continue";
+    chatInput.closest(".chat-input").hidden = count === 0;
+    chatInput.disabled = count === 0;
+}
+if (guestLeft) showAllowance(Number(guestLeft.dataset.count));
+
+const handleChat = async () => {
+    const message = chatInput.value.trim();
+    if (!message || sendChatBtn.disabled) return;
+    sendChatBtn.disabled = true;
+    chatInput.value = "";
+    chatbox.appendChild(createChatLi(message, "chat-outgoing"));
+    const reply = createChatLi("Thinking…", "chat-incoming");
+    chatbox.appendChild(reply);
+    chatbox.scrollTop = chatbox.scrollHeight;
+    const bubble = reply.firstElementChild;
+    try {
+        const res = await apiFetch(url, {
+            method: "POST", headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({message: [{role:"user", content:message}]})
+        });
+        const data = await res.json();
+        showAllowance(data.remaining);
+        if (!res.ok) {
+            bubble.textContent = data.error || data.response || "Couldn’t process your request.";
+            if (!chatInput.value) chatInput.value = message;
+            return;
+        }
+        bubble.innerHTML = data.response;
+        refreshViews();
+    } catch {
+        bubble.textContent = "Connection interrupted. Refresh to check what was saved before retrying.";
+    } finally {
+        sendChatBtn.disabled = false;
+        chatbox.scrollTop = chatbox.scrollHeight;
+    }
+};
+
+function createChatLi(message, className) {
+    const item = document.createElement("li");
+    item.classList.add("chat", className);
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+    bubble.textContent = message;
+    item.appendChild(bubble);
+    return item;
 }
 
 sendChatBtn.addEventListener("click", handleChat);
@@ -255,7 +272,7 @@ function updateProfile(summary) {
 
         eventContainer.innerHTML = `
             <div class="profile-event-label">${event.date}</div>
-            <strong>${event.title}</strong>
+            <strong>${escapeText(event.title)}</strong>
             ${event.time ? `<span>${event.time}</span>` : ""}
             ${remaining > 0 ? `<span class="profile-event-more">+${remaining} more</span>` : ""}
         `;

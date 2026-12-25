@@ -35,7 +35,7 @@ async function loadBudgetWidget() {
     try {
 
         const response =
-            await fetch("/budget/data");
+            await apiFetch("/budget/data");
 
 
         if (!response.ok) {
@@ -125,7 +125,7 @@ function renderCategories(categories) {
     const defaults = [
         "Food",
         "Transport",
-        "Shopping",
+        "Education",
         "Other"
     ];
 
@@ -190,7 +190,7 @@ function renderCategories(categories) {
 
         categoryElement.innerHTML = `
             <div class="category-info">
-                <span>${item.category}</span>
+                <span></span>
                 <span>${formatCurrency(amount)}</span>
             </div>
 
@@ -200,6 +200,7 @@ function renderCategories(categories) {
         `;
 
 
+        categoryElement.querySelector("span").textContent = item.category;
         categoryList.appendChild(
             categoryElement
         );

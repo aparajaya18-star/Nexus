@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>  
     <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Nexus</title>
         <link rel="stylesheet" href="{{ url_for('static', filename='css/common.css') }}">
         <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
@@ -23,6 +24,7 @@
                 <a href="/analytics">Analytics</a>
                 <a href="/budget">Budget</a>
                 <a href="/settings">Settings</a>
+                {% include 'account_menu.html' %}
             </nav>
         </div>
         <header class="page-header">
@@ -32,18 +34,24 @@
         <main class="dashboard">
             <section class="dashboard-card chat-bot">
             
-                <div class="chat-header">
-                    <h2>Nexus</h2>
+                <div class="chat-header window-bar">
+                    <h2>Nexus</h2><span aria-hidden="true">✦</span>
                 </div>
-                <ul class="chatbox">
+                <ul class="chatbox" aria-live="polite">
                     <li class="chat-incoming chat">
-                        <p>How can I assist you today?</p>
+                        <div class="bubble">How can I assist you today?</div>
                     </li>
                 </ul>
+                {% if g.is_guest %}
+                <div class="guest-banner" aria-live="polite">
+                    <span id="guest-left" data-count="{{ g.remaining }}">{{ g.remaining }} of {{ guest_limit }} guest replies left</span>
+                    <a id="guest-login" href="/login">Sign in</a> · <a href="/register">Save my work</a>
+                </div>
+                {% endif %}
                 <div class="chat-input">
                     <textarea
                         rows="1"
-                        placeholder="Enter a message"
+                        placeholder="Try “Complete homework”" maxlength="4000"
                         aria-label="Message"
                     ></textarea>
                     <button id="send-btn">➤</button>
@@ -167,14 +175,11 @@
                             aria-label="Reset timer"
                         >↺</button>
                     </div>
-                    <button id="timer-toggle" data-state="timer">← Clock</button>
-                </div>
-                <div id="timer-complete" class="timer-modal">
-                    <div class="timer-modal-content">
-                        <h2>✦ Timer Completed!</h2>
-                        <p>Nice work. Your timer has finished.</p>
-                        <button id="close-complete">Continue</button>
+                    <div class="timer-tools">
+                        <button id="timer-toggle" data-state="timer">← Clock</button>
+                        <button type="button" id="test-alarm">Test sound</button>
                     </div>
+                    <small id="alarm-status" role="status" hidden></small>
                 </div>
             </section>
 
@@ -227,6 +232,17 @@
             </section>
 
         </main>
+        <dialog id="timer-complete" class="timer-modal" aria-labelledby="timer-result" aria-describedby="timer-next">
+            <header class="window-bar">Nexus Timer <span aria-hidden="true">✦</span></header>
+            <div class="timer-modal-content">
+                <div class="timer-stamp" aria-hidden="true">✧ 00:00 ✧</div>
+                <h2 id="timer-result">Focus session complete</h2>
+                <p id="timer-next">Nice work. Time for a break.</p>
+                <p id="alarm-error" role="alert" hidden>Sound unavailable. Check your browser’s audio settings.</p>
+                <button id="close-complete" autofocus>Continue</button>
+            </div>
+        </dialog>
+
         <script src="{{ url_for('static', filename='js/navbar.js') }}" defer></script>
         <script src="{{ url_for('static', filename='js/chat.js') }}" defer></script>
         <script src="{{ url_for('static', filename='js/calendar.js') }}" defer></script>

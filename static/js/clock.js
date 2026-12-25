@@ -157,6 +157,63 @@ longBreak.addEventListener("click", () => {
     selectTimer(long);
 });
 
+// Unlock audio on the user gesture, before the countdown finishes.
+let alarmContext;
+let deadline;
+const alarmStatus = document.getElementById("alarm-status");
+const alarmError = document.getElementById("alarm-error");
+
+const alarmTones = new Set();
+let alarmVersion = 0;
+
+function stopAlarm() {
+    alarmVersion++;
+    for (const tone of alarmTones) {
+        tone.disconnect();
+        tone.stop();
+    }
+    alarmTones.clear();
+}
+
+async function alarm(seconds = 0) {
+    stopAlarm();
+    const version = alarmVersion;
+    const requestedAt = Date.now();
+    try {
+        const AudioEngine = window.AudioContext || window.webkitAudioContext;
+        if (!alarmContext || alarmContext.state === "closed") alarmContext = new AudioEngine();
+        if (alarmContext.state !== "running") await alarmContext.resume();
+        if (version !== alarmVersion) return;
+        alarmStatus.hidden = alarmError.hidden = true;
+        // Schedule on the audio clock so a throttled tab cannot extend the alarm.
+        const duration = seconds - (Date.now() - requestedAt) / 1000;
+        const base = alarmContext.currentTime;
+        for (let i = 0; i < seconds * 2; i++) {
+            const offset = Math.floor(i / 2) + (i % 2) * 0.42;
+            if (offset + 0.37 > duration) break;
+            const start = base + offset;
+            const tone = alarmContext.createOscillator();
+            const volume = alarmContext.createGain();
+            tone.frequency.value = 880;
+            volume.gain.setValueAtTime(0, start);
+            volume.gain.linearRampToValueAtTime(0.18, start + 0.015);
+            volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.36);
+            tone.connect(volume);
+            volume.connect(alarmContext.destination);
+            alarmTones.add(tone);
+            tone.onended = () => alarmTones.delete(tone);
+            tone.start(start);
+            tone.stop(start + 0.37);
+        }
+    } catch {
+        if (version !== alarmVersion) return;
+        alarmStatus.textContent = "Sound unavailable. Check your browser’s audio settings.";
+        alarmStatus.hidden = alarmError.hidden = false;
+    }
+}
+
+document.getElementById("test-alarm").addEventListener("click", () => alarm(1));
+
 // Start Timer
 
 function startTimer() {
@@ -168,11 +225,13 @@ function startTimer() {
         remainingTime = totalTime;
     }
 
+    alarm();
+    deadline = Date.now() + remainingTime * 1000;
     isRunning = true;
     updatePlayPauseButton();
 
     myInterval = setInterval(() => {
-        remainingTime--;
+        remainingTime = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
 
         updateTimerDisplay();
 
@@ -186,13 +245,14 @@ function startTimer() {
             updateTimerDisplay();
             updatePlayPauseButton();
 
-            completionModal.classList.add("open");
+            const focus = currentTimer === pomodoro;
+            document.getElementById("timer-result").textContent =
+                focus ? "Focus session complete" : "Break complete";
+            document.getElementById("timer-next").textContent =
+                focus ? "Nice work. Time for a break." : "Ready for another focus session?";
+            completionModal.showModal();
 
-            const alarm = new Audio(
-                "https://www.freespecialeffects.co.uk/soundfx/scifi/electronic.wav"
-            );
-
-            alarm.play().catch(() => {});
+            alarm(10);
         }
     }, 1000);
 }
@@ -244,7 +304,11 @@ resetBtn.addEventListener("click", resetTimer);
 
 // Completion Modal
 
-closeComplete.addEventListener("click", () => {
-    completionModal.classList.remove("open");
+function dismissTimer(event) {
+    event.preventDefault();
+    stopAlarm();
+    completionModal.close();
     resetTimer();
-});
+}
+closeComplete.addEventListener("click", dismissTimer);
+completionModal.addEventListener("cancel", dismissTimer);

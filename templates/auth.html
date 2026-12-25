@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ 'Create account' if register else 'Sign in' }} · Nexus</title>
+    <link rel="stylesheet" href="/static/css/common.css">
+</head>
+<body class="auth-page">
+<main class="account-card">
+    <header class="window-bar">Nexus <span aria-hidden="true">✦</span></header>
+    <div class="auth-body">
+        <h1>{{ 'Create your account' if register else 'Welcome back' }}</h1>
+        {% if g.is_guest %}
+        <p class="guest-notice">{{ 'Keep your guest work with a new account.' if register else 'Signing in discards your guest work. Create an account to keep it.' }}</p>
+        {% endif %}
+        {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+        <form method="post">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <label>Username<input name="username" value="{{ request.form.get('username','') }}" autocomplete="username" required autofocus maxlength="{{ 32 if register else 64 }}" {% if register %}minlength="3" pattern="[A-Za-z0-9_]+" title="3–32 letters, numbers or underscores" placeholder="Letters, numbers or underscores"{% endif %}></label>
+            <label>Password<input name="password" type="password" autocomplete="{{ 'new-password' if register else 'current-password' }}" {% if register %}minlength="10" aria-describedby="password-hint"{% endif %} maxlength="256" required></label>
+            {% if register %}
+            <small id="password-hint">10+ characters with a number or symbol</small>
+            <label>Confirm password<input name="confirm" type="password" autocomplete="new-password" required></label>
+            {% endif %}
+            <button class="auth-submit">{{ 'Create account' if register else 'Sign in' }}</button>
+        </form>
+        <div class="auth-links">
+            {% if register %}<a href="/login">Sign in</a>{% else %}<a href="/register">Create account</a>{% endif %}
+            <form action="/guest" method="post">
+                <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+                {% if g.is_guest or session.get('sid') %}
+                <button>Back to dashboard</button>
+                {% else %}
+                <button title="{{ guest_limit }} replies in 24 hours">Try as guest</button>
+                {% endif %}
+            </form>
+        </div>
+    </div>
+</main>
+<script src="/static/js/password.js" defer></script>
+</body>
+</html>

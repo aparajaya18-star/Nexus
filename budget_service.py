@@ -1,117 +1,85 @@
 from datetime import datetime
-from database import sqlite_connection
-
+from flask import g
+from config import TIMEZONE
+from database import execute, connection
 
 DEFAULT_BUDGET = 10000
+DEFAULT_CATEGORIES = ("Food", "Transport", "Education", "Bills", "Other")
+
+
+def saved_categories():
+    return [row[0] for row in execute("""
+        SELECT name FROM expense_categories WHERE owner=?
+        UNION SELECT category FROM expenses WHERE owner=? ORDER BY 1
+    """, (g.owner, g.owner)).fetchall()]
 
 
 def get_monthly_budget():
-    now = datetime.now()
-
-    result = sqlite_connection.execute(
-        """
-        SELECT amount
-        FROM BUDGETS
-        WHERE month=? AND year=?
-        """,
-        (now.month, now.year)
+    now = datetime.now(TIMEZONE)
+    result = execute(
+        "SELECT amount FROM budgets WHERE owner=? AND month=? AND year=?",
+        (g.owner, now.month, now.year)
     ).fetchone()
-
-    if result:
-        return result[0]
-
-    # Create default budget for the current month
-    sqlite_connection.execute(
-        """
-        INSERT INTO BUDGETS (month, year, amount)
-        VALUES (?, ?, ?)
-        """,
-        (now.month, now.year, DEFAULT_BUDGET)
-    )
-
-    sqlite_connection.commit()
-
-    return DEFAULT_BUDGET
+    return result[0] if result else DEFAULT_BUDGET
 
 
 def set_monthly_budget(amount):
-    now = datetime.now()
+    now = datetime.now(TIMEZONE)
 
-    sqlite_connection.execute(
+    execute(
         """
-        INSERT INTO BUDGETS (month, year, amount)
-        VALUES (?, ?, ?)
-        ON CONFLICT(month, year)
+        INSERT INTO BUDGETS (owner, month, year, amount)
+        VALUES (?, ?, ?, ?)
+        ON CONFLICT(owner, month, year)
         DO UPDATE SET amount=excluded.amount
         """,
-        (now.month, now.year, amount)
+        (g.owner, now.month, now.year, amount)
     )
 
-    sqlite_connection.commit()
-
-
-def get_expenses():
-    rows = sqlite_connection.execute(
-        """
-        SELECT id, description, amount, category, expense_date
-        FROM EXPENSES
-        ORDER BY expense_date DESC, id DESC
-        """
-    ).fetchall()
-
-    return [
-        {
-            "id": row[0],
-            "description": row[1],
-            "amount": row[2],
-            "category": row[3],
-            "date": row[4]
-        }
-        for row in rows
-    ]
+    connection().commit()
 
 
 def add_expense(description, amount, category, expense_date):
-    cursor = sqlite_connection.execute(
+    known = (*DEFAULT_CATEGORIES, *saved_categories())
+    category = next((name for name in known if name.casefold() == category.casefold()), category)
+    execute("""INSERT INTO expense_categories (owner, name) VALUES (?, ?)
+               ON CONFLICT(owner, name) DO NOTHING""", (g.owner, category))
+    expense_id = execute(
         """
         INSERT INTO EXPENSES
-        (description, amount, category, expense_date)
-        VALUES (?, ?, ?, ?)
+        (owner, description, amount, category, expense_date)
+        VALUES (?, ?, ?, ?, ?) RETURNING id
         """,
-        (description, amount, category, expense_date)
-    )
+        (g.owner, description, amount, category, expense_date)
+    ).fetchone()[0]
 
-    sqlite_connection.commit()
+    connection().commit()
 
-    return cursor.lastrowid
+    return expense_id
 
 
 def delete_expense(expense_id):
-    sqlite_connection.execute(
-        "DELETE FROM EXPENSES WHERE id=?",
-        (expense_id,)
+    execute(
+        "DELETE FROM EXPENSES WHERE id=? AND owner=?",
+        (expense_id, g.owner)
     )
 
-    sqlite_connection.commit()
+    connection().commit()
 
 
 def get_budget_summary():
-    now = datetime.now()
+    now = datetime.now(TIMEZONE)
 
     budget = get_monthly_budget()
 
-    rows = sqlite_connection.execute(
+    rows = execute(
         """
         SELECT id, description, amount, category, expense_date
         FROM EXPENSES
-        WHERE strftime('%Y', expense_date)=?
-        AND strftime('%m', expense_date)=?
+        WHERE owner=? AND expense_date LIKE ?
         ORDER BY expense_date DESC, id DESC
         """,
-        (
-            str(now.year),
-            f"{now.month:02d}"
-        )
+        (g.owner, now.strftime("%Y-%m-") + "%")
     ).fetchall()
 
     expenses = [
@@ -212,5 +180,6 @@ def get_budget_summary():
         "projected_spending": projected_spending,
         "daily_budget_left": daily_budget_left,
         "categories": categories,
+        "saved_categories": saved_categories(),
         "expenses": expenses
     }

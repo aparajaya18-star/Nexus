@@ -32,7 +32,7 @@ Alongside AI-assisted task management, Nexus includes a calendar, budget tracker
 - Remaining budget and spending summaries.
 - Category-wise spending breakdown.
 - Spending insights and expense history.
-- Edit and delete expense records.
+- Delete expense records.
 
 ### Conversation History
 - Persistent record of previous conversations.
@@ -47,7 +47,7 @@ Alongside AI-assisted task management, Nexus includes a calendar, budget tracker
 |---|---|
 | Python | Backend logic |
 | Flask | Web framework and API routes |
-| SQLite | Persistent data storage |
+| PostgreSQL / SQLite | Multi-user production / local development |
 | Google Gemini API (`google-genai`) | AI classification and responses |
 | HTML5 / CSS3 | Structure and styling |
 | JavaScript | Dynamic dashboard interactions |
@@ -121,14 +121,14 @@ cd Nexus
 
 **macOS / Linux**
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 ```
 
 **Windows**
 ```bash
-python -m venv venv
-venv\Scripts\activate
+python -m venv .venv
+.venv\Scripts\activate
 ```
 
 ### 3. Install dependencies
@@ -159,7 +159,109 @@ Open your browser and visit:
 http://127.0.0.1:5000
 ```
 
-The SQLite database is initialized automatically when the application starts, provided the `data/` directory exists.
+Use Python 3.13. Local development creates the SQLite directory and database automatically.
+Register at /register. New passwords need 10–256 characters and a digit or symbol.
+Use the menu to sign out or change your password in Settings.
+
+On /login, choose **Try as guest** for an isolated 24-hour workspace with five successful
+chat replies. Refreshing keeps the allowance. Registering keeps the guest data. Signing
+in to an existing account discards the trial data. Expired trials are inaccessible and
+cleaned up when a new trial starts or a guest signs in. Guest replies are capped at five per session and five per network per UTC day. People
+on the same campus Wi-Fi may share that allowance.
+
+Use **Set Timer → Test sound** to preview the two-pulse browser alert. When time runs out the alert repeats for up to ten seconds or until you press Continue. Keep the
+dashboard open while the timer runs. Suspended tabs can delay the alert.
+
+Each account starts with its own empty dashboard. The development signing key changes
+on restart unless you set SECRET_KEY. User accounts and saved records persist.
+
+Back up existing SQLite files before upgrading. Legacy records stay under the reserved
+local account. To give those records a password, run `flask --app app protect-local`
+once with the same DATABASE_PATH as the server and sign in as `local`. For the preview
+database use `DATABASE_PATH=data/preview.db .venv/bin/flask --app app protect-local`.
+The command prompts privately and cannot replace an existing password.
+Never expose development mode to the network.
+
+### Task changes
+
+Use the × beside a task or send “Delete [exact title]”, “Cancel [exact title]”
+or “Delete #123”. Duplicate titles prompt for an ID. Deletion removes the live task
+and its calendar entry. History preserves the conversation and the task details at
+each change, most recent first. Older records retain their original messages, but
+previous versions of titles and dates cannot be reconstructed.
+
+## First deployment on Render
+
+1. After testing, include the new files (especially `quotas.py`, `auth.py`, templates,
+   static assets and `render.yaml`) in your Git commit. Keep local secrets and data out
+   of Git. Push the branch you intend to deploy and check CI.
+2. In Render choose **New → Blueprint** and select the repository and branch. Review
+   [render.yaml](render.yaml) and the quoted costs before applying. The defaults use a
+   paid web service and a paid private PostgreSQL 16 instance in Singapore, with
+   Asia/Kolkata as the shared application time zone.
+3. Supply a dedicated GEMINI_API_KEY in the initial Blueprint prompt. Render generates
+   SECRET_KEY, sets DATABASE_URL to the database's internal connection string and runs
+   `flask --app app init-db` before launching Gunicorn. Keep the same signing key across
+   workers and restarts. Production starts with an empty database.
+4. Check /health, guest mode, registration, account separation, a real Gemini request,
+   and persistence after restarting. Verify the database backup and restore settings.
+   Check the proxy hop setting by testing from two different networks. Auto-deploy is
+   disabled. Manually deploy new commits when ready.
+
+See [Render Blueprint reference](https://render.com/docs/blueprint-spec).
+The application is open for registration. Restrict access upstream if this is a private beta.
+
+### Gemini usage controls
+
+| Setting | Default | Counted requests |
+| --- | ---: | --- |
+| GEMINI_RPM | 10 | Whole deployment per minute |
+| GEMINI_DAILY | 500 | Whole deployment per UTC day |
+| GEMINI_USER_DAILY | 50 | Each signed-in account per UTC day |
+| GEMINI_NETWORK_DAILY | 150 | All accounts and guests per network per UTC day |
+| GEMINI_GUEST_DAILY | 10 | Guest calls per network per UTC day |
+
+These are application defaults. Compare them with your Gemini project's actual limits and
+adjust the Blueprint before launch. A classification and a conversational response can cost
+two calls. Failed attempts count toward AI limits. A failed chat consumes no guest reply.
+Direct task commands that skip Gemini consume no AI quota. Rejections return HTTP 429
+and a Retry-After header for the request limits. Windows use UTC boundaries. Quotas
+measure calls, not tokens or spend. Configure provider usage alerts separately.
+
+Workers share atomic database counters. The network key is a keyed hash of the client IPv4
+address or IPv6 /64. TRUSTED_PROXY_HOPS defaults to 0 for direct connections. The Blueprint
+assumes one trusted forwarding hop. Only use a positive value behind the corresponding
+trusted proxy. Keep the origin private.
+
+## Manual deployment
+
+Serve behind HTTPS. Registration is open to anyone who can reach the site.
+Account recovery is not available in this release.
+
+1. Install requirements and provision PostgreSQL. Configure automated backups.
+   Existing local SQLite data is not copied to PostgreSQL.
+2. Set NEXUS_ENV=production, GEMINI_API_KEY, DATABASE_URL and SECRET_KEY in the host's
+   secret manager. Use a PostgreSQL URI with verified TLS. Generate a random SECRET_KEY
+   once with `python -c "import secrets; print(secrets.token_hex(32))"`. Share it
+   across workers. Set APP_TIMEZONE to one IANA zone (default UTC).
+3. When migrating from HTTP Basic authentication, keep the original NEXUS_USERS mapping
+   for the first init-db run to import existing account hashes and ownership. Remove
+   it after import. New registrations use independent, random owner IDs.
+4. Run `flask --app app init-db` once before launching workers. It creates missing tables
+   and can be rerun. It does not migrate arbitrary existing PostgreSQL schemas.
+5. Use the Procfile or run `gunicorn app:app --workers 2 --timeout 90 --bind "0.0.0.0:${PORT:-8000}"`.
+   Configure GET /health as the readiness probe. Expect 200 when the tasks table is
+   accessible and 503 otherwise. Verify that anonymous GET /task returns 401.
+6. Test two accounts, a real Gemini request, and persistence across a restart before launch.
+
+### Regression tests
+
+Run `node --test tests/*.test.js` for the timer and fallback checks.
+
+Run `python -m unittest discover -s tests -v` for temporary SQLite tests with mocked Gemini.
+To test PostgreSQL set NEXUS_TEST_DATABASE_URL to an **empty disposable** database.
+The tests write fixtures. GitHub Actions runs both backends and a Gunicorn smoke test.
+
 
 ---
 
@@ -169,7 +271,7 @@ The SQLite database is initialized automatically when the application starts, pr
 2. Gemini processes the message and extracts relevant information.
 3. Extracted items are classified as Todos, Events, or Goals.
 4. Relevant dates and times are normalized into a consistent format.
-5. The extracted information is stored in the SQLite database.
+5. The extracted information is stored in the configured database.
 6. The dashboard retrieves and displays the updated information.
 7. The assistant generates a response using the available dashboard context and recent conversation history.
 8. The interaction is saved in conversation history.
@@ -181,9 +283,9 @@ The SQLite database is initialized automatically when the application starts, pr
 - Dashboard analytics and productivity insights.
 - Customizable application settings.
 - Smart reminders and notifications.
-- Natural-language task editing and deletion.
+- Recurring task support.
 - External calendar integration.
-- User authentication and individual user profiles.
+- Password recovery and individual user profiles.
 - AI-assisted daily planning.
 
 ---

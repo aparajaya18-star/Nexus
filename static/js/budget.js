@@ -1,20 +1,22 @@
-// ---------- Constants ----------
+const categorySelect = document.getElementById("expense-category");
+const customCategory = document.getElementById("custom-category");
+const DEFAULT_CATEGORIES = Array.from(categorySelect.options, o => o.value).filter(Boolean);
+function toggleCustom() {
+    const custom = categorySelect.value === "";
+    customCategory.hidden = customCategory.disabled = !custom;
+    customCategory.required = custom;
+    if (custom) customCategory.focus();
+}
+categorySelect.addEventListener("change", toggleCustom);
 
-const DEFAULT_CATEGORIES = [
-    "Food",
-    "Transport",
-    "Shopping",
-    "Entertainment",
-    "Bills",
-    "Travel",
-    "Education",
-    "Health",
-    "Subscriptions",
-    "Technology",
-    "Fitness",
-    "Gifts",
-    "Other"
-];
+function showBudgetError(error) {
+    const banner = document.getElementById(
+        budgetModal.classList.contains("open") ? "modal-error" : "budget-error"
+    );
+    banner.hidden = false;
+    banner.textContent = error instanceof TypeError ? "Connection lost. Refresh before retrying." : error.message;
+    banner.scrollIntoView({block:"nearest"});
+}
 
 const MAX_DISPLAY_CATEGORIES = 5;
 
@@ -78,7 +80,7 @@ function formatCurrency(amount) {
 async function loadBudgetData() {
 
     const response =
-        await fetch("/budget/data");
+        await apiFetch("/budget/data");
 
     if (!response.ok) {
         throw new Error("Failed to load budget data.");
@@ -87,6 +89,11 @@ async function loadBudgetData() {
     const data =
         await response.json();
 
+    for (const name of data.saved_categories) {
+        if (!Array.from(categorySelect.options).some(o => o.value === name)) {
+            categorySelect.add(new Option(name, name), categorySelect.options.length - 1);
+        }
+    }
     budget = Number(data.budget);
     expenses = data.expenses || [];
 
@@ -220,7 +227,7 @@ function renderCategories(data) {
             MAX_DISPLAY_CATEGORIES
         );
 
-    const categoryAmounts = {};
+    const categoryAmounts = Object.create(null);
 
     usedCategories.forEach(item => {
 
@@ -256,7 +263,7 @@ function renderCategories(data) {
 
         categoryElement.innerHTML = `
             <div class="category-info">
-                <span>${category}</span>
+                <span></span>
                 <span>${formatCurrency(amount)}</span>
             </div>
 
@@ -265,6 +272,7 @@ function renderCategories(data) {
             </div>
         `;
 
+        categoryElement.querySelector("span").textContent = category;
         categoryList.appendChild(
             categoryElement
         );
@@ -304,13 +312,8 @@ function renderExpenses() {
         expenseElement.innerHTML = `
             <div class="expense-info">
 
-                <strong>
-                    ${expense.description}
-                </strong>
-
-                <span>
-                    ${expense.category} · ${expense.date}
-                </span>
+                <strong></strong>
+                <span></span>
 
             </div>
 
@@ -331,6 +334,8 @@ function renderExpenses() {
             </div>
         `;
 
+        expenseElement.querySelector(".expense-info strong").textContent = expense.description;
+        expenseElement.querySelector(".expense-info span").textContent = expense.category + " · " + expense.date;
         expenseList.appendChild(
             expenseElement
         );
@@ -352,7 +357,7 @@ function renderExpenses() {
                     try {
 
                         const response =
-                            await fetch(
+                            await apiFetch(
                                 `/budget/expense/${id}`,
                                 {
                                     method: "DELETE"
@@ -371,7 +376,7 @@ function renderExpenses() {
 
                     } catch (error) {
 
-                        console.error(error);
+                        showBudgetError(error);
 
                     }
 
@@ -409,12 +414,8 @@ document
                         .value
                 );
 
-            const category =
-                document
-                    .getElementById(
-                        "expense-category"
-                    )
-                    .value;
+            const category = categorySelect.value || customCategory.value.trim();
+            if (!category) return showBudgetError(new Error("Enter a category name."));
 
             const date =
                 document
@@ -428,13 +429,15 @@ document
                 amount <= 0 ||
                 !date
             ) {
-                return;
+                return showBudgetError(new Error("Enter a description, positive amount and date."));
             }
 
+            const submit = event.target.querySelector('[type="submit"]');
+            if (submit.disabled) return;
+            submit.disabled = true;
             try {
-
                 const response =
-                    await fetch(
+                    await apiFetch(
                         "/budget/expense",
                         {
                             method: "POST",
@@ -454,19 +457,20 @@ document
                     );
 
                 if (!response.ok) {
-                    throw new Error(
-                        "Failed to add expense."
-                    );
+                    throw new Error((await response.json()).error || "Failed to add expense.");
                 }
 
                 event.target.reset();
+                toggleCustom();
 
                 setDefaultDate();
 
                 await render();
 
             } catch (error) {
-                console.error(error);
+                showBudgetError(error);
+            } finally {
+                submit.disabled = false;
             }
 
         }
@@ -489,6 +493,7 @@ document
                 .getElementById("new-budget")
                 .value = budget;
 
+            document.getElementById("modal-error").hidden = true;
             budgetModal.classList.add(
                 "open"
             );
@@ -529,7 +534,7 @@ document
 
             try {
                 const response =
-                    await fetch(
+                    await apiFetch(
                         "/budget",
                         {
                             method: "POST",
@@ -556,7 +561,7 @@ document
                 await render();
 
             } catch (error) {
-                console.error(error);
+                showBudgetError(error);
             }
 
         }
@@ -590,6 +595,7 @@ function setDefaultDate() {
 
 async function render() {
 
+    document.getElementById("budget-error").hidden = true;
     try {
 
         const data =
@@ -604,10 +610,7 @@ async function render() {
         renderExpenses();
 
     } catch (error) {
-        console.error(
-            "Could not load budget:",
-            error
-        );
+        showBudgetError(error);
 
     }
 

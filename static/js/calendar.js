@@ -11,16 +11,20 @@ const monthNames = [
 
 async function renderCalendar(month=displayedMonth, year=displayedYear) {
 
-    const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
+    const firstDay = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    const dict_events = await fetch('/calendar', {
+    const dict_events = await apiFetch('/calendar', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json'
         },
         body: JSON.stringify({ month: month + 1, year: year })
-    }).then(response => response.json());
+    }).then(response => {
+        if (!response.ok) throw new Error("Calendar unavailable");
+        return response.json();
+    });
+    if (month !== displayedMonth || year !== displayedYear) return;
 
     // Update month and year display
     document.getElementById("calendar-month").textContent = monthNames[month];
@@ -68,7 +72,7 @@ async function renderCalendar(month=displayedMonth, year=displayedYear) {
             // Add popup on hover to show events
             const popup = document.createElement('div');
             popup.classList.add('event-popup');
-            popup.innerHTML = events.map(event => `<div class="event-item"><strong>${event["time"]}</strong> - ${event["title"]} <br> ${event["details"] || ''}</div>`).join('');
+            popup.innerHTML = events.map(event => `<div class="event-item"><strong>${event["time"]}</strong> - ${escapeText(event["title"])} <br> ${escapeText(event["details"] || '')}</div>`).join('');
             dayCell.appendChild(popup);
         }
 
@@ -94,7 +98,7 @@ prevButton.addEventListener("click", () => {
         displayedYear--;
     }
 
-    renderCalendar(displayedMonth, displayedYear);
+    renderCalendar(displayedMonth, displayedYear).catch(() => showChatError("Calendar unavailable. Try again."));
 });
 
 nextButton.addEventListener("click", () => {
@@ -105,9 +109,5 @@ nextButton.addEventListener("click", () => {
         displayedYear++;
     }
 
-    renderCalendar(displayedMonth, displayedYear);
-});
-
-document.addEventListener("DOMContentLoaded", (event) => {
-    renderCalendar();
+    renderCalendar(displayedMonth, displayedYear).catch(() => showChatError("Calendar unavailable. Try again."));
 });

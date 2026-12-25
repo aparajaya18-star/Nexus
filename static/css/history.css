@@ -67,7 +67,7 @@
 
 .history-container{
     width:min(900px,90%);
-    margin:30px auto 0;
+    margin:0 auto;
     padding-bottom:40px;
 
     display:flex;
@@ -75,74 +75,21 @@
     gap:20px;
 }
 
-.history-card{
-    position:relative;
-
-    padding:24px;
-
+.history-card {
+    --inset:clamp(16px, 4vw, 24px);
+    padding:0 var(--inset) var(--inset);
     background:var(--paper-white);
-    border:1px solid var(--border);
-    border-radius:6px 9px 7px 5px;
-
-    box-shadow:
-        3px 4px 0 var(--paper-lavender),
-        5px 6px 14px rgba(91,78,126,.12);
-
-    transition:
-        transform .2s ease,
-        box-shadow .2s ease;
+    border:1px solid var(--border-bright);
+    border-radius:12px;
+    overflow:hidden;
+    box-shadow:var(--shadow);
 }
-
-.history-card:hover{
-    transform:translateY(-2px);
-    box-shadow:
-        4px 5px 0 var(--paper-lavender),
-        7px 9px 18px rgba(91,78,126,.15);
-}
-
-.history-header{
-    margin-bottom:20px;
-    padding-bottom:10px;
-
-    border-bottom:1px dashed var(--border);
-}
-
-.history-header h2{
-    margin:0;
-
-    color:var(--heading);
-    font-size:1.2rem;
-}
-
-.message-block{
-    margin-bottom:20px;
-}
-
-.message-block h3{
-    margin:0 0 7px;
-
-    color:var(--heading);
-    font-size:.85rem;
-    text-transform:uppercase;
-    letter-spacing:.05em;
-}
-
-.message-block p{
-    margin:0;
-    color:var(--text);
-    line-height:1.6;
-}
-
-.assistant-response{
-    padding:14px 16px;
-
-    background:var(--paper-lavender);
-    border:1px solid var(--border-purple);
-    border-radius:8px;
-
-    color:var(--text);
-    line-height:1.6;
-}
+.history-header { margin:0 calc(-1 * var(--inset)) 18px; }
+.history-header h2 { font-size:1rem; }
+.message-block + .message-block { margin-top:14px; }
+.message-block h3 { font-size:.8rem; color:var(--heading); margin-bottom:6px; }
+.message-block.chat-outgoing h3 { text-align:right; }
+.task-chip { overflow-wrap:anywhere; max-width:100%; }
 
 /* Task Summary */
 
@@ -231,9 +178,7 @@
         grid-template-columns:repeat(2,1fr);
     }
 
-    .history-card{
-        padding:18px;
-    }
+
 }
 
 @media (max-width:450px){

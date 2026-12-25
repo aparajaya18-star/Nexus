@@ -1,5 +1,7 @@
-Flask
-google-genai
-python-dotenv
-Markdown
-dateparser
+Flask==3.1.3
+google-genai==3.12.0
+python-dotenv==1.2.4
+Markdown==3.11.5
+dateparser==1.5.1
+gunicorn==27.0.1
+psycopg[binary]==3.3.11
